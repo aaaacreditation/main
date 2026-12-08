@@ -7,6 +7,12 @@
 
 .adm .dir-count{ margin: -4px 0 12px; font-size: 12.5px; color: var(--ink-500); }
 
+/* Register position: the card's place on the public register (1 = first). */
+.adm .dir-pos{
+  width: 1%; white-space: nowrap; text-align: right;
+  font-variant-numeric: tabular-nums; font-weight: 600; color: var(--aaa-blue);
+}
+
 .adm .dir-name{ min-width: 0; }
 .adm .dir-sub{ display: block; margin-top: 3px; font-size: 12px; color: var(--ink-500); white-space: nowrap; }
 

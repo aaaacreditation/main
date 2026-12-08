@@ -10,6 +10,7 @@ import { parseExpiry } from "@/lib/directory";
 import { slugify } from "@/lib/slug";
 import { ensureTerms, parseNames, termSlug } from "@/lib/taxonomy";
 import { ACCREDITATION_STATUSES, REGISTER_TYPES, isRegisterType } from "@/app/_data/accredited-organizations";
+import { lockRegisterSequence, placeInRegister, writeRegisterSequence } from "@/lib/register-order";
 
 /**
  * Directory admin server actions: save (create / update) and delete an
@@ -19,6 +20,11 @@ import { ACCREDITATION_STATUSES, REGISTER_TYPES, isRegisterType } from "@/app/_d
  * wording and record fields the register's own wording; nothing is rewritten
  * to match AAA's figures. `expiresOn` is parsed from the published expiry
  * text for renewal alerts only.
+ *
+ * Register order (lib/register-order.ts): a new organization goes in at position 1 (or
+ * the position typed on the form); editing one moves it only when its
+ * "Register position" was changed on the form, so an unrelated edit never
+ * shifts a card.
  */
 
 const MAX_RECORDS = 30;
@@ -169,33 +175,41 @@ export async function saveOrganization(formData: FormData) {
     status === ContentStatus.DRAFT ? " (draft)" : ""
   }`;
 
+  // "Register position": the card's place on the public register. The form
+  // also sends the position it showed (`orderShown`); a card moves only when
+  // the two differ, so saving a stale form doesn't undo someone else's move.
+  const positionField = str(formData, "order", 12);
+  const requested = positionField === "" ? NaN : int(formData, "order", NaN);
+  const shown = int(formData, "orderShown", NaN);
+  const moved = Number.isFinite(requested) && requested !== shown;
+
   if (id) {
-    const existing = await prisma.organization.findUnique({ where: { id }, select: { id: true, order: true } });
+    const existing = await prisma.organization.findUnique({ where: { id }, select: { id: true } });
     if (!existing) redirect("/admin/directory?error=notfound");
     const slug = await uniqueOrgSlug(requestedSlug, id);
-    const order = int(formData, "order", existing.order);
-    await prisma.$transaction([
-      prisma.organization.update({ where: { id }, data: { ...data, slug, order } }),
-      prisma.accreditation.deleteMany({ where: { organizationId: id } }),
-      ...(records.length > 0
-        ? [prisma.accreditation.createMany({ data: records.map((r) => ({ ...r, organizationId: id })) })]
-        : []),
-    ]);
-    await audit(session.user.id, "update", "organization", id, summary);
+    await prisma.$transaction(async (tx) => {
+      const seq = await lockRegisterSequence(tx);
+      await tx.organization.update({ where: { id }, data: { ...data, slug } });
+      await tx.accreditation.deleteMany({ where: { organizationId: id } });
+      if (records.length > 0) {
+        await tx.accreditation.createMany({ data: records.map((r) => ({ ...r, organizationId: id })) });
+      }
+      const ids = moved ? placeInRegister(seq.rows, id, requested) : seq.rows.map((r) => r.id);
+      await writeRegisterSequence(tx, ids, seq.current);
+    });
+    await audit(session.user.id, "update", "organization", id, moved ? `${summary} — moved to position ${requested}` : summary);
   } else {
     const slug = await uniqueOrgSlug(requestedSlug);
     const created = await prisma.$transaction(async (tx) => {
-      // New entries go on top of the register: one above the current first.
-      const { _min } = await tx.organization.aggregate({ _min: { order: true } });
-      return tx.organization.create({
-        data: {
-          ...data,
-          slug,
-          order: _min.order === null ? 0 : _min.order - 1,
-          accreditations: { create: records },
-        },
+      const seq = await lockRegisterSequence(tx);
+      const row = await tx.organization.create({
+        data: { ...data, slug, order: 0, accreditations: { create: records } },
         select: { id: true },
       });
+      // New entries go on top of the register unless another position was typed.
+      const position = Number.isFinite(requested) ? requested : 1;
+      await writeRegisterSequence(tx, placeInRegister(seq.rows, row.id, position), seq.current);
+      return row;
     });
     await audit(session.user.id, "create", "organization", created.id, summary);
   }

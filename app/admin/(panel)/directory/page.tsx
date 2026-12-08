@@ -9,10 +9,12 @@ import {
 } from "@/app/_data/accredited-organizations";
 import {
   EXPIRY_FILTERS,
+  adminPositions,
   directoryStats,
   filterOrganizations,
   filtersQuery,
   loadAdminOrganizations,
+  onPublicRegister,
   parseDirectoryFilters,
   soonestExpiry,
   type AdminOrg,
@@ -86,6 +88,7 @@ export default async function DirectoryAdmin({
   const now = new Date();
   const all = await loadAdminOrganizations();
   const stats = directoryStats(all, now);
+  const positions = adminPositions(all);
   const results = filterOrganizations(all, filters, now);
   const pages = Math.max(1, Math.ceil(results.length / PER_PAGE));
   const current = Math.min(pageNum, pages);
@@ -277,6 +280,9 @@ export default async function DirectoryAdmin({
             <table className="adm-table">
               <thead>
                 <tr>
+                  <th className="dir-pos" title="Position on the public register: 1 is the first card">
+                    #
+                  </th>
                   <th>Organization</th>
                   <th>Accreditation no.</th>
                   <th>Status</th>
@@ -290,6 +296,18 @@ export default async function DirectoryAdmin({
                   const headline = org.accreditations.length > 0 ? headlineStatus(org) : null;
                   return (
                     <tr key={org.id}>
+                      <td className="dir-pos">
+                        {onPublicRegister(org) ? (
+                          positions.get(org.id)
+                        ) : (
+                          <span
+                            className="adm-table-dim"
+                            title={`Not on the public register; it will appear at position ${positions.get(org.id)} once published with a record`}
+                          >
+                            —
+                          </span>
+                        )}
+                      </td>
                       <td>
                         <div className="adm-row-media">
                           {org.logo ? (

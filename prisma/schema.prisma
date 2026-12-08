@@ -210,7 +210,10 @@ model Organization {
   /// records name.
   tags           String[]        @default([])
   website        String?
-  /// Register order: lower first. New entries go on top (most recent first).
+  /// Register sequence, 1…N over all organizations (lib/register-order.ts).
+  /// Editors set a card's position on the public register; new entries go in
+  /// at position 1 and the others shift down. Read positions through
+  /// registerPositions(), not from this column.
   order          Int             @default(0)
   status         ContentStatus   @default(PUBLISHED)
   accreditations Accreditation[]

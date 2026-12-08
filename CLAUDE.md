@@ -432,6 +432,12 @@ only the TEPA landing pages (campaigns.aaa-accreditation.org) and has never run 
   in `REGISTER_TYPES` (`app/_data/accredited-organizations.ts`) in a sideways-scrolling chip row.
   An organization is listed under every type its records name (`accreditationType()`) plus any
   `Organization.tags` ticked on the admin form — `orgTypes()` is the single rule.
+- **Register order** (Dec 8 2026, client): the public register shows cards in the admin's order,
+  never re-sorted (filters keep it). A new organization goes in at position 1; "Register position"
+  on the form is the card's place on the public register (4 = fourth card) and the others shift by
+  one. Positions count only published organizations with a record; drafts show where they will
+  land. `lib/register-order.ts` holds the rule (`placeInRegister`, `registerPositions`, one locked
+  transaction per save); `Organization.order` stores the sequence 1…N — show positions, not the column.
 - **Categories & Tags** (Nov 16 2026, client): Admin → Categories & Tags (`app/admin/(panel)/taxonomy/`)
   manages the `Term` table: blog categories, blog tags and register tags. Posts keep `category`/`tags`
   as names and organizations keep tag slugs; renaming or deleting a term rewrites them (`lib/taxonomy.ts`).

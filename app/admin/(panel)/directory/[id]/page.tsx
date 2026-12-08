@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireArea } from "@/lib/admin";
+import { readRegisterSequence, registerPositions } from "@/lib/register-order";
 import OrgForm, { ORG_FORM_ERRORS } from "../OrgForm";
 import { editorOptions } from "../options";
 import "../directory-admin.css";
@@ -18,14 +19,16 @@ export default async function EditOrganizationPage({
 }) {
   await requireArea("directory");
   const [{ id }, { error }] = await Promise.all([params, searchParams]);
-  const [org, options] = await Promise.all([
+  const [org, options, sequence] = await Promise.all([
     prisma.organization.findUnique({
       where: { id },
       include: { accreditations: { orderBy: { order: "asc" } } },
     }),
     editorOptions(),
+    readRegisterSequence(prisma),
   ]);
   if (!org) notFound();
+  const position = registerPositions(sequence.rows).get(org.id);
 
   return (
     <>
@@ -62,7 +65,7 @@ export default async function EditOrganizationPage({
             logo: org.logo,
             flag: org.flag,
             website: org.website,
-            order: org.order,
+            position,
             status: org.status,
             tags: org.tags,
             accreditations: org.accreditations.map((a) => ({

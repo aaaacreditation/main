@@ -21,7 +21,8 @@ export type OrgFormData = {
   logo?: string | null;
   flag?: string | null;
   website?: string | null;
-  order?: number;
+  /** Place on the public register (1 = first card); see lib/register-order.ts. */
+  position?: number;
   status?: "PUBLISHED" | "DRAFT";
   tags?: string[];
   accreditations?: RecordInput[];
@@ -251,26 +252,27 @@ export default function OrgForm({
 
           <div className="adm-panel">
             <h3>Register placement</h3>
-            {editing ? (
-              <>
-                <label className="adm-label" htmlFor="of-order">
-                  Register order
-                </label>
-                <input
-                  id="of-order"
-                  className="sme-input"
-                  name="order"
-                  type="number"
-                  step={1}
-                  defaultValue={org?.order ?? 0}
-                />
-                <p className="adm-hint">Lower numbers come first. New organizations are added at the top.</p>
-              </>
-            ) : (
-              <p className="adm-hint" style={{ marginTop: 6 }}>
-                New organizations are added at the top of the register.
-              </p>
-            )}
+            <label className="adm-label" htmlFor="of-order">
+              Register position
+            </label>
+            <input
+              id="of-order"
+              className="sme-input"
+              name="order"
+              type="number"
+              min={1}
+              step={1}
+              defaultValue={org?.position ?? 1}
+            />
+            {editing ? <input type="hidden" name="orderShown" value={org?.position ?? ""} /> : null}
+            <p className="adm-hint">
+              {editing
+                ? "The card’s place on the public register: 1 is the first card, 4 the fourth. Change the number to move it there; the other cards shift by one place."
+                : "The card’s place on the public register: 1 (the default) puts the new organization first, and the others shift down by one place."}
+              {editing && org?.status === "DRAFT"
+                ? " Drafts aren’t on the register; this is where it will appear once published."
+                : null}
+            </p>
             <label className="adm-label" htmlFor="of-slug">
               Slug
             </label>

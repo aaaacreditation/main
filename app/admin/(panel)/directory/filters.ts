@@ -7,6 +7,7 @@ import {
   type AccreditationTypeId,
 } from "@/app/_data/accredited-organizations";
 import { DAY_MS, expiryTone } from "@/lib/directory";
+import { REGISTER_ORDER_BY, isOnRegister, registerPositions } from "@/lib/register-order";
 
 /**
  * Directory admin: loading, filtering and stats shared by the list page and
@@ -27,9 +28,18 @@ export type AdminRecord = AdminOrg["accreditations"][number];
 /** Every organization, any publish status, in register order. */
 export function loadAdminOrganizations(): Promise<AdminOrg[]> {
   return prisma.organization.findMany({
-    orderBy: [{ order: "asc" }, { createdAt: "desc" }],
+    orderBy: REGISTER_ORDER_BY,
     include: adminOrgInclude,
   });
+}
+
+/** Whether the public register shows the organization (published, with a record). */
+export const onPublicRegister = (o: AdminOrg) =>
+  isOnRegister({ status: o.status, recordCount: o.accreditations.length });
+
+/** Each organization's register position, from the full list in register order. */
+export function adminPositions(orgs: AdminOrg[]): Map<string, number> {
+  return registerPositions(orgs.map((o) => ({ id: o.id, public: onPublicRegister(o) })));
 }
 
 export const EXPIRY_FILTERS = {

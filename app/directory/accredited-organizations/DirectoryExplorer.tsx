@@ -127,6 +127,8 @@ export default function DirectoryExplorer({
     return c;
   }, [index, status]);
 
+  // Register order as the server sends it — the positions set in the admin,
+  // newest entry first (Dec 2026, client). Filters keep that order; never re-sort.
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return index
@@ -134,8 +136,7 @@ export default function DirectoryExplorer({
       .filter((r) => country === ALL_COUNTRIES || r.o.country === country)
       .filter((r) => !tag || r.types.has(tag))
       .filter((r) => !q || r.text.includes(q))
-      .map((r) => r.o)
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .map((r) => r.o);
   }, [index, query, country, tag, status]);
 
   const filterKey = `${query}|${country}|${tag}|${status}`;

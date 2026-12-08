@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { ContentStatus, type Prisma } from "@prisma/client";
 import { prisma } from "./db";
+import { REGISTER_ORDER_BY } from "./register-order";
 import {
   ACCREDITED_ORGANIZATIONS,
   registerCountries,
@@ -61,8 +62,9 @@ function toOrg(r: OrgRow): Org {
 }
 
 /**
- * Published organizations in register order (lower `order` first, so the most
- * recently added lead), each with its accreditation records in order.
+ * Published organizations in register order — the positions editors set in
+ * the admin (lib/register-order.ts; new entries go in at 1) — each with its
+ * accreditation records in order. The public register keeps this order.
  * Organizations without a record are left out: every register card leads with
  * one. Deduplicated per request with React `cache`, so `generateMetadata` and
  * the page share one query.
@@ -72,7 +74,7 @@ export const getAccreditedOrganizations = cache(async (): Promise<Org[]> => {
   try {
     const rows = await prisma.organization.findMany({
       where: { status: ContentStatus.PUBLISHED, accreditations: { some: {} } },
-      orderBy: [{ order: "asc" }, { createdAt: "desc" }],
+      orderBy: REGISTER_ORDER_BY,
       include: orgInclude,
     });
     return rows.map(toOrg);
