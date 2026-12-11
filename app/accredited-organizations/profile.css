@@ -1,5 +1,6 @@
-/* Accredited-organization profile pages, /custom-box/<slug>/ (Nov 2026).
-   The register's detail-dialog styles (directory.css, .dxp) laid out as a page. */
+/* Accredited-organization profile pages, /accredited-organizations/<slug>/
+   (Dec 11 2026; at /custom-box/<slug>/ from Nov 2026). The record styles of
+   directory.css (.dxp) laid out as a page. */
 
 .orgx .orgx-wrap {
   max-width: 860px;
@@ -14,6 +15,16 @@
 .orgx .orgx-card h2 {
   margin: 8px 0 4px;
   color: var(--aaa-blue, #173d73);
+}
+/* directory.css colours the status pill for the register cards' navy back;
+   on this white card it takes its light-surface colours. */
+.orgx .orgx-card .dx-status.live {
+  color: var(--aaa-gold-700, #8e6b18);
+  background: #fdf6e4;
+}
+.orgx .orgx-card .dx-status.held {
+  border-color: var(--ink-300, #cbd5e1);
+  color: var(--ink-600, #475569);
 }
 
 /* About-this-accreditation and related-organizations blocks (Nov 2026 SEO pass). */

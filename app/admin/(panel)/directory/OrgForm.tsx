@@ -10,6 +10,8 @@ import SubmitButton from "../../_components/SubmitButton";
 import AccreditationsRepeater, { type RecordInput } from "./AccreditationsRepeater";
 import DeleteOrgButton from "./DeleteOrgButton";
 import { deleteOrganization, saveOrganization } from "./actions";
+import { profilePath } from "@/lib/org-profiles";
+import { publicPath } from "@/lib/public-urls";
 
 export type OrgFormData = {
   id?: string;
@@ -30,6 +32,8 @@ export type OrgFormData = {
 
 export const ORG_FORM_ERRORS: Record<string, string> = {
   name: "Give the organization a name.",
+  "name-taken":
+    "Another organization already has this name (or one that differs only in punctuation or capitals). Each organization’s page address comes from its name, so names must be distinct — add the city or country, for example.",
   country: "Choose the organization’s country — the public register filters by it.",
   logo: "The logo must be an uploaded image or a path on this site (or aaa-accreditation.org).",
   flag: "The country flag must be an uploaded image or a path on this site (or aaa-accreditation.org).",
@@ -219,9 +223,14 @@ export default function OrgForm({
               {editing ? "Save changes" : "Add organization"}
             </SubmitButton>
             {editing && org?.status === "PUBLISHED" ? (
-              <Link href="/directory/accredited-organizations#register" target="_blank" className="adm-panel-link">
-                View the public register ↗
-              </Link>
+              <div className="dir-view-links">
+                <a href={publicPath(profilePath({ name: org.name ?? "" }))} target="_blank" rel="noopener" className="adm-panel-link">
+                  View this organization’s page ↗
+                </a>
+                <Link href="/directory/accredited-organizations#register" target="_blank" className="adm-panel-link">
+                  View the public register ↗
+                </Link>
+              </div>
             ) : null}
           </div>
 
@@ -284,6 +293,11 @@ export default function OrgForm({
               defaultValue={org?.slug ?? ""}
               placeholder="auto-generated from name and country"
             />
+            <p className="adm-hint">
+              Internal reference only. The organization’s public page address comes from its name
+              {org?.name ? <>: {publicPath(profilePath({ name: org.name }))}</> : null}. Renaming a published
+              organization keeps its old address working.
+            </p>
           </div>
 
           {editing ? (

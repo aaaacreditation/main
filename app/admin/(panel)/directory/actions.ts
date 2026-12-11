@@ -8,6 +8,8 @@ import { prisma } from "@/lib/db";
 import { audit, int, requireArea, str } from "@/lib/admin";
 import { parseExpiry } from "@/lib/directory";
 import { slugify } from "@/lib/slug";
+import { profilePath } from "@/lib/org-profiles";
+import { recordSlugChange } from "@/lib/seo-overrides";
 import { ensureTerms, parseNames, termSlug } from "@/lib/taxonomy";
 import { ACCREDITATION_STATUSES, REGISTER_TYPES, isRegisterType } from "@/app/_data/accredited-organizations";
 import { lockRegisterSequence, placeInRegister, writeRegisterSequence } from "@/lib/register-order";
@@ -107,12 +109,15 @@ async function uniqueOrgSlug(base: string, excludeId?: string) {
   }
 }
 
-function revalidateDirectory() {
+function revalidateDirectory(profiles: string[] = []) {
   revalidatePath("/directory/accredited-organizations");
+  // Every organization's page (/accredited-organizations/<slug>/) — their
+  // "more organizations" links read the whole register.
+  revalidatePath("/accredited-organizations/[slug]", "page");
   revalidatePath("/admin/directory");
-  // Profiles (/custom-box/<slug>/) are listed in custom_box-sitemap.xml.
+  // Profiles are listed in custom_box-sitemap.xml (the old Yoast file name).
   refreshSitemaps();
-  notifySearchEngines(["/directory/accredited-organizations"]);
+  notifySearchEngines(["/directory/accredited-organizations", ...profiles]);
 }
 
 export async function saveOrganization(formData: FormData) {
@@ -123,6 +128,10 @@ export async function saveOrganization(formData: FormData) {
 
   const name = oneLine(str(formData, "name", 300), 300);
   if (!name) redirect(back("name"));
+  // The public page address is the name, slugified (lib/org-profiles.ts), so
+  // two organizations may not share one — the second would have no page.
+  const others = await prisma.organization.findMany({ where: id ? { id: { not: id } } : {}, select: { name: true } });
+  if (others.some((o) => profilePath(o) === profilePath({ name }))) redirect(back("name-taken"));
   const location = oneLine(str(formData, "location", 200), 200);
   const country = oneLine(str(formData, "country", 120), 120);
   if (!country) redirect(back("country"));
@@ -184,7 +193,7 @@ export async function saveOrganization(formData: FormData) {
   const moved = Number.isFinite(requested) && requested !== shown;
 
   if (id) {
-    const existing = await prisma.organization.findUnique({ where: { id }, select: { id: true } });
+    const existing = await prisma.organization.findUnique({ where: { id }, select: { id: true, name: true, status: true } });
     if (!existing) redirect("/admin/directory?error=notfound");
     const slug = await uniqueOrgSlug(requestedSlug, id);
     await prisma.$transaction(async (tx) => {
@@ -198,6 +207,12 @@ export async function saveOrganization(formData: FormData) {
       await writeRegisterSequence(tx, ids, seq.current);
     });
     await audit(session.user.id, "update", "organization", id, moved ? `${summary} — moved to position ${requested}` : summary);
+    // The page address comes from the name: a published organization that was
+    // renamed keeps its old address working (lib/org-profiles.ts).
+    const before = profilePath(existing);
+    if (before !== profilePath({ name }) && existing.status === ContentStatus.PUBLISHED && status === ContentStatus.PUBLISHED) {
+      await recordSlugChange(before, profilePath({ name }));
+    }
   } else {
     const slug = await uniqueOrgSlug(requestedSlug);
     const created = await prisma.$transaction(async (tx) => {
@@ -214,7 +229,7 @@ export async function saveOrganization(formData: FormData) {
     await audit(session.user.id, "create", "organization", created.id, summary);
   }
 
-  revalidateDirectory();
+  revalidateDirectory(status === ContentStatus.PUBLISHED ? [profilePath({ name })] : []);
   redirect("/admin/directory?saved=1");
 }
 

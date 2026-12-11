@@ -471,72 +471,11 @@
 }
 .dxp .dx-pager p { margin: 0; font-size: 13px; color: var(--ink-500); }
 
-/* ============================== Dialog ================================== */
-.dxp .dx-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: rgba(6, 26, 44, 0.72);
-  backdrop-filter: blur(6px);
-  animation: dx-fade 0.22s ease both;
-}
-@keyframes dx-fade { from { opacity: 0; } to { opacity: 1; } }
-
-.dxp .dx-modal-card {
-  position: relative;
-  width: min(720px, 100%);
-  max-height: min(88vh, 820px);
-  overflow-y: auto;
-  padding: clamp(24px, 3vw, 36px);
-  border-radius: 22px;
-  background: #fff;
-  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.65);
-  animation: dx-rise 0.3s var(--ease-out) both;
-}
-.dxp .dx-modal-card::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 4px;
-  background: linear-gradient(90deg, var(--aaa-gold), var(--aaa-gold-100) 45%, transparent 85%);
-}
-@keyframes dx-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-
-.dxp .dx-modal-x {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--ink-200);
-  border-radius: 50%;
-  background: #fff;
-  font-size: 18px;
-  line-height: 1;
-  color: var(--ink-600);
-  cursor: pointer;
-  transition: border-color 0.2s ease, color 0.2s ease;
-}
-.dxp .dx-modal-x:hover { border-color: var(--aaa-blue); color: var(--aaa-blue); }
-
-.dxp .dx-modal-head { display: flex; align-items: center; gap: 18px; padding-right: 40px; }
-/* On the white dialog the pill switches to its light-surface colours. */
-.dxp .dx-modal-card .dx-status.live { color: var(--aaa-gold-700); background: #fdf6e4; }
-.dxp .dx-modal-card .dx-status.held { border-color: var(--ink-300); color: var(--ink-600); }
-.dxp .dx-modal-card h2 {
-  margin: 8px 0 0;
-  font-size: clamp(20px, 2.2vw, 26px) !important;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-  color: var(--aaa-blue);
-}
-.dxp .dx-modal-card .dx-loc { margin-top: 7px; font-size: 13px; }
+/* ==================== Organization record (profile pages) ==================== */
+/* The record blocks below are laid out on /accredited-organizations/<slug>/
+   (app/accredited-organizations, profile.css); the register's detail dialog
+   they were made for was retired on Dec 11 2026. */
+.dxp .dx-modal-head { display: flex; align-items: center; gap: 18px; }
 /* Every type the organization is listed under (records + admin tags). */
 .dxp .dx-modal-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; padding: 0; list-style: none; }
 .dxp .dx-modal-tags li {
@@ -637,7 +576,6 @@
   .dxp .dx-seg button { flex: 1 1 40%; height: 38px; }
   .dxp .dx-select { padding-right: 30px; }
   .dxp .dx-select select { width: 100%; }
-  .dxp .dx-modal { padding: 14px; }
   .dxp .dx-modal-head { flex-direction: column; align-items: flex-start; gap: 14px; }
   .dxp .dx-record dl > div { grid-template-columns: 1fr; gap: 2px; }
   .dxp .dx-modal-actions .ax-btn { width: 100%; }
@@ -654,8 +592,6 @@
   .dxp .dx-chip,
   .dxp .dx-chips-nav,
   .dxp .dx-seg button { transition: none; }
-  .dxp .dx-modal,
-  .dxp .dx-modal-card { animation: none; }
 }
 
 /* The DS pill is a static badge; here it doubles as a link to ADCP. */

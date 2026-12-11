@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound, permanentRedirect } from "next/navigation";
+import { TermKind } from "@prisma/client";
 import Link from "@/app/_components/SiteLink";
 import PageHero from "../../_components/PageHero";
 import CTA from "../../_components/CTA";
@@ -8,14 +9,19 @@ import JsonLd from "../../_components/JsonLd";
 import Glyph from "../../_components/site/Glyph";
 import {
   ACCREDITATION_TYPES,
+  REGISTER_TYPES,
   accreditationType,
   orgStatus,
+  orgTypes,
   type Accreditation,
   type AccreditationTypeId,
   type Org,
 } from "@/app/_data/accredited-organizations";
+import legacyProfiles from "@/app/_data/legacy-custom-box.json";
 import { getAccreditedOrganizations } from "@/lib/directory";
-import { findProfile, profilePath } from "@/lib/org-profiles";
+import { profilePath, profileSlug } from "@/lib/org-profiles";
+import { getTerms } from "@/lib/taxonomy";
+import { TYPE_ICON } from "../../directory/accredited-organizations/type-icons";
 import { publicPath } from "@/lib/public-urls";
 import { CONTACT, PROGRAMS } from "@/lib/facts";
 import { SITE_URL, breadcrumbSchema } from "@/lib/seo";
@@ -24,22 +30,36 @@ import "../../directory/accredited-organizations/directory.css";
 import "../profile.css";
 
 /**
- * One accredited organization, at its old WordPress address
- * /custom-box/<slug>/ (Nov 2026, client: the old links must stay real pages).
- * Same facts as the register's detail dialog, as published — status is never
- * inferred from a date. Old duplicate slugs show the same page with the
- * canonical pointing at the organization's main address; an organization no
- * longer in the register sends its old address to the register.
+ * One accredited organization's page, /accredited-organizations/<slug>/
+ * (Dec 11 2026, client: the register card's "Learn More" opens a page of its
+ * own, for SEO, instead of a dialog). The slug is the organization's name
+ * (lib/org-profiles.ts). Facts as published in the register — status is never
+ * inferred from a date.
+ *
+ * The old WordPress profiles, /custom-box/<slug>/, permanently redirect here
+ * (next.config.ts, profileRedirects). An organization the old site had a
+ * profile for that has since left the register sends its address on to the
+ * register; any other unknown slug is a 404.
  */
 export const revalidate = 300;
 
 const REGISTER = "/directory/accredited-organizations";
 
-async function lookup(slug: string) {
-  const match = findProfile(await getAccreditedOrganizations(), decodeURIComponent(slug));
-  if (match?.kind === "delisted") permanentRedirect(publicPath(REGISTER));
-  if (!match) notFound();
-  return match;
+/** Name slugs of every organization the old site had a profile page for. */
+const ONCE_LISTED = new Set(
+  Object.values(legacyProfiles as Record<string, { org: string } | null>).flatMap((e) => (e ? [e.org] : []))
+);
+
+async function findOrg(slug: string): Promise<Org | null> {
+  const key = decodeURIComponent(slug);
+  return (await getAccreditedOrganizations()).find((o) => profileSlug(o) === key) ?? null;
+}
+
+async function lookup(slug: string): Promise<Org> {
+  const org = await findOrg(slug);
+  if (org) return org;
+  if (ONCE_LISTED.has(decodeURIComponent(slug))) permanentRedirect(publicPath(REGISTER));
+  notFound();
 }
 
 function typeLabel(a: Accreditation): string {
@@ -142,24 +162,38 @@ function summary(org: Org): string {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const match = findProfile(await getAccreditedOrganizations(), decodeURIComponent(slug));
-  if (match?.kind !== "org") return {};
-  const { org } = match;
+  const org = await findOrg(slug);
+  if (!org) return {};
   return seoPage({
     title: `${org.name} — AAA Accredited`,
     description: summary(org),
-    path: `/custom-box/${match.slug}`,
+    path: profilePath(org),
     ...(org.logo ? { image: org.logo } : {}),
   });
 }
 
+/**
+ * Every "Accredited as" type the register lists the organization under — its
+ * records' types plus the tags ticked in the admin (orgTypes) — in the order
+ * of the register's filter chips, custom register tags after the built-in types.
+ */
+async function registerTags(org: Org) {
+  const types = orgTypes(org);
+  const custom = types.size > 0 ? await getTerms(TermKind.ORG_TAG) : [];
+  return [
+    ...REGISTER_TYPES.filter((t) => types.has(t)).map((t) => ({ id: t as string, label: ACCREDITATION_TYPES[t].label, icon: TYPE_ICON[t] })),
+    ...custom.filter((t) => types.has(t.slug)).map((t) => ({ id: t.slug, label: t.name, icon: TYPE_ICON.other })),
+  ];
+}
+
 export default async function OrganizationProfile({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { org, slug: main } = await lookup(slug);
-  const path = `/custom-box/${main}`;
+  const org = await lookup(slug);
+  const path = profilePath(org);
   const status = orgStatus(org);
   const kinds = [...new Set(org.accreditations.map(accreditationType))];
-  const nearby = neighbours(await getAccreditedOrganizations(), org);
+  const [all, tags] = await Promise.all([getAccreditedOrganizations(), registerTags(org)]);
+  const nearby = neighbours(all, org);
   const sameCountry = nearby.length > 0 && nearby[0].country === org.country;
 
   return (
@@ -221,6 +255,16 @@ export default async function OrganizationProfile({ params }: { params: Promise<
               </div>
             </div>
 
+            {tags.length > 0 && (
+              <ul className="dx-modal-tags" aria-label="Listed in the register as">
+                {tags.map((t) => (
+                  <li key={t.id}>
+                    <Glyph name={t.icon} size={13} strokeWidth={1.9} /> {t.label}
+                  </li>
+                ))}
+              </ul>
+            )}
+
             {org.description && <p className="dx-modal-desc">{org.description}</p>}
 
             <div className="dx-records">
@@ -267,6 +311,9 @@ export default async function OrganizationProfile({ params }: { params: Promise<
               </Link>
               <Link href={REGISTER} className="ax-btn ax-btn-ghost-navy sm">
                 All accredited organizations
+              </Link>
+              <Link href={CONTACT.quoteHref} className="ax-btn ax-btn-ghost-navy sm">
+                Get a quote
               </Link>
             </div>
           </article>

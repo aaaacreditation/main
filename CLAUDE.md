@@ -340,8 +340,14 @@ Rules:
   - Posts are served at the root, `/<slug>/`, by `app/[slug]` (CMS page first, then post —
     `app/news/PostPage.tsx`); categories `/category/<slug>/[page/<n>/]`, tags
     `/tag/<slug>/[page/<n>/]`, news pages `/news/page/<n>/` (rewrites to `app/news/...`).
-  - Accredited-organization profiles are real pages at `/custom-box/<slug>/`
-    (`app/custom-box/[slug]`, `lib/org-profiles.ts`, old slugs in `app/_data/legacy-custom-box.json`).
+  - **Accredited-organization profiles** (Dec 11 2026, client): one page per organization at
+    `/accredited-organizations/<slug>/`, under the register (`app/accredited-organizations/[slug]`,
+    `lib/org-profiles.ts`), slug = `slugify(org.name)`. The register card's "Learn More" opens it;
+    the register's detail dialog is retired. **The one deliberate exception to "real links, not
+    redirects"** (client, for SEO): every old `/custom-box/<slug>/` address, `/custom-box/` and the
+    five old root-level profile URLs permanently redirect to the new page (`profileRedirects()` in
+    `next.config.ts`; old slug → organization in `app/_data/legacy-custom-box.json`). Renaming a
+    published organization in the admin records a redirect from its old address.
   - Pathname checks must accept both forms (the server may see the route, the browser the public
     address): use `routeOf(pathname)`.
   - `trailingSlash: true` with `skipTrailingSlashRedirect`; `proxy.ts` adds the slash for pages

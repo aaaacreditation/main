@@ -14,9 +14,10 @@ import path from "node:path";
  *   old address  ──rewrite──▶  route folder        (200, address unchanged)
  *   route folder ──redirect─▶  old address         (one public URL per page)
  *
- * Posts are served at the root (/<slug>/) by app/[slug]; organization profiles
- * at /custom-box/<slug>/ by app/custom-box/[slug]. Only URLs the old site
- * itself redirected (or that were test pages / spam) are redirects here.
+ * Posts are served at the root (/<slug>/) by app/[slug]. Only URLs the old site
+ * itself redirected (or that were test pages / spam) are redirects here — and,
+ * by the client's choice (Dec 11 2026), the old organization profiles, which
+ * moved to /accredited-organizations/<slug>/ (see profileRedirects()).
  */
 const PUBLIC = JSON.parse(readFileSync(path.join(process.cwd(), "app/_data/public-urls.json"), "utf8")) as {
   pages: Record<string, string>;
@@ -105,10 +106,45 @@ const LEGACY_PATTERNS = [
    * section of this site that has children of its own.
    */
   {
-    source: "/:slug((?!(?:news|articles|category|tag|custom-box|case-studies|media|api|admin|_next)/)[^/.]+)/:n(\\d{1,3})",
+    source: "/:slug((?!(?:news|articles|category|tag|custom-box|accredited-organizations|case-studies|media|api|admin|_next)/)[^/.]+)/:n(\\d{1,3})",
     destination: "/:slug/",
   },
 ].map((r) => ({ ...r, permanent: true }));
+
+/**
+ * Accredited-organization profiles moved from the old WordPress
+ * /custom-box/<slug>/ to /accredited-organizations/<name slug>/ (Dec 11 2026,
+ * client: the old links redirect, for SEO). app/_data/legacy-custom-box.json
+ * maps every old profile slug to the organization it showed (null = no longer
+ * listed → the register). Slugs not in that file are profiles of
+ * organizations added since, already named after the organization. The
+ * profile page itself sends a once-listed organization that has left the
+ * register on to the register (app/accredited-organizations/[slug]).
+ */
+function profileRedirects() {
+  const register = pub("/directory/accredited-organizations");
+  let legacy: Record<string, { org: string } | null> = {};
+  try {
+    legacy = JSON.parse(readFileSync(path.join(process.cwd(), "app/_data/legacy-custom-box.json"), "utf8"));
+  } catch {
+    /* no legacy map: the generic rule below still moves every profile */
+  }
+  const to = (old: string) => (legacy[old] ? `/accredited-organizations/${legacy[old]!.org}/` : register);
+  // Profiles the old site also showed at a root address.
+  const ROOT_ADDRESSES: Record<string, string> = {
+    "/delta-university-for-science-technology-gamasa-egypt": "delta-university",
+    "/american-international-theism-university-florida-usa": "american-international-theism-university",
+    "/inspeed-global-sarasota-usa-istanbul-turkey": "inspeed-global",
+    "/enertech-qatar-safety-doha-qatar": "enertech-qatar-safety",
+    "/american-learning-center-vienna-usa": "american-learning-center",
+  };
+  return [
+    { source: "/custom-box", destination: register },
+    ...Object.keys(legacy).map((old) => ({ source: `/custom-box/${old}`, destination: to(old) })),
+    ...Object.entries(ROOT_ADDRESSES).map(([source, old]) => ({ source, destination: to(old) })),
+    { source: "/custom-box/:slug", destination: "/accredited-organizations/:slug/" },
+  ].map((r) => ({ ...r, permanent: true }));
+}
 
 /**
  * WordPress shortlinks: /?p=<post id> and /?page_id=<page id>, which the old
@@ -229,6 +265,7 @@ const nextConfig: NextConfig = {
       },
 
       ...Object.entries(LEGACY_REDIRECTS).map(([source, to]) => ({ source, destination: pub(to.split(/[?#]/)[0]) + (to.match(/[?#].*$/)?.[0] ?? ""), permanent: true })),
+      ...profileRedirects(),
       ...LEGACY_PATTERNS,
       ...shortlinkRedirects(),
     ];

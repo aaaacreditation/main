@@ -58,3 +58,7 @@
 .adm .dir-tag input{ flex: none; margin: 2px 0 0; accent-color: var(--aaa-blue); }
 .adm .dir-tag small{ display: block; margin-top: 2px; font-size: 11.5px; font-weight: 400; color: var(--ink-500); }
 @media (max-width: 720px){ .adm .dir-tags{ grid-template-columns: 1fr; } }
+
+/* "View this organization's page" + "View the public register", stacked (Dec 2026). */
+.adm .dir-view-links{ display: grid; justify-items: start; }
+.adm .dir-view-links .adm-panel-link{ margin-top: 10px; }

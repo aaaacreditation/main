@@ -14,6 +14,7 @@ import { seoPage } from "@/lib/seo-overrides";
 import "./directory.css";
 import WhatsAppIcon from "../../_components/WhatsAppIcon";
 import { publicPath } from "@/lib/public-urls";
+import { profilePath } from "@/lib/org-profiles";
 
 /**
  * The public register of AAA-accredited organizations.
@@ -103,6 +104,7 @@ export default async function Page() {
           item: {
             "@type": "Organization",
             name: o.name,
+            url: `${SITE_URL}${publicPath(profilePath(o))}`,
             address: {
               "@type": "PostalAddress",
               addressLocality: o.location,

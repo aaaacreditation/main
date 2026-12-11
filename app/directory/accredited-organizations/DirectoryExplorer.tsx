@@ -7,16 +7,14 @@ import Glyph, { type GlyphName } from "../../_components/site/Glyph";
 import {
   ACCREDITATION_TYPES,
   REGISTER_TYPES,
-  accreditationType,
   countryArt,
   orgStatus,
   orgTypes,
-  type Accreditation,
-  type AccreditationTypeId,
   type Org,
 } from "@/app/_data/accredited-organizations";
 import { CONTACT } from "@/lib/facts";
 import { profilePath } from "@/lib/org-profiles";
+import { TYPE_ICON } from "./type-icons";
 
 export type { Accreditation, Org } from "@/app/_data/accredited-organizations";
 
@@ -26,25 +24,6 @@ const PAGE = 24;
 /** Status filter. "Accredited" is the default so the register opens on live listings. */
 const STATUSES = ["Accredited", "Suspended", "Withdrawn", "All"] as const;
 type StatusFilter = (typeof STATUSES)[number];
-
-const TYPE_ICON: Record<AccreditationTypeId, GlyphName> = {
-  training: "graduation",
-  healthcare: "heart-pulse",
-  school: "school",
-  "management-systems": "layers",
-  personnel: "id-card",
-  product: "package",
-  "testing-lab": "flask",
-  "calibration-lab": "gauge",
-  inspection: "search-check",
-  proficiency: "target",
-  other: "badge-check",
-};
-
-function typeLabel(a: Accreditation): string {
-  const t = ACCREDITATION_TYPES[accreditationType(a)];
-  return t.standard ? `${t.label} · ${t.standard}` : t.label;
-}
 
 function haystack(o: Org): string {
   const records = o.accreditations.map((a) => `${a.number} ${a.accreditedAs} ${a.scope}`).join(" ");
@@ -61,11 +40,11 @@ function StatusPill({ status }: { status: string }) {
   );
 }
 
-function Logo({ o, size }: { o: Org; size: "card" | "modal" }) {
+function Logo({ o }: { o: Org }) {
   return (
-    <span className={`dx-logo ${size}`}>
+    <span className="dx-logo card">
       {o.logo ? (
-        <Image src={o.logo} alt={`${o.name} logo`} fill sizes={size === "card" ? "260px" : "180px"} />
+        <Image src={o.logo} alt={`${o.name} logo`} fill sizes="260px" />
       ) : (
         <span className="dx-logo-mono" aria-hidden="true">
           {o.name.slice(0, 2).toUpperCase()}
@@ -99,10 +78,7 @@ export default function DirectoryExplorer({
   const [status, setStatus] = useState<StatusFilter>("Accredited");
   // How many cards are revealed, keyed to the filters so any change starts from the top.
   const [paging, setPaging] = useState({ key: "", count: PAGE });
-  const [active, setActive] = useState<Org | null>(null);
   const [flipped, setFlipped] = useState<string | null>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const lastTrigger = useRef<HTMLButtonElement | null>(null);
   // The "Accredited as" row scrolls sideways; these track whether there is more to either side.
   const trackRef = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState({ left: false, right: false });
@@ -173,23 +149,6 @@ export default function DirectoryExplorer({
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollBy({ left: dir * el.clientWidth * 0.7, behavior: reduce ? "auto" : "smooth" });
   }
-
-  // Dialog: lock scroll, close on Escape, focus the close button, restore focus on close.
-  useEffect(() => {
-    if (!active) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setActive(null);
-    };
-    document.addEventListener("keydown", onKey);
-    closeRef.current?.focus();
-    return () => {
-      document.body.style.overflow = prev;
-      document.removeEventListener("keydown", onKey);
-      lastTrigger.current?.focus();
-    };
-  }, [active]);
 
   const tagLabel = tag ? filters.find((f) => f.id === tag)?.label : undefined;
   const visible = filtered.slice(0, shown);
@@ -324,7 +283,7 @@ export default function DirectoryExplorer({
                   >
                     <div className="dx-flip-inner">
                       <div className="dx-face dx-front">
-                        <Logo o={o} size="card" />
+                        <Logo o={o} />
                         <span className="dx-rule" aria-hidden="true" />
                         <h3>{o.name}</h3>
                         <p className="dx-loc">
@@ -336,21 +295,18 @@ export default function DirectoryExplorer({
                         {art && <Image className="dx-back-art" src={art} alt="" fill sizes="(max-width: 720px) 92vw, 300px" />}
                         <div className="dx-back-body">
                           <p className="dx-desc">
-                            {o.description || `${o.name} is accredited by AAA. Open the record for its accreditation details.`}
+                            {o.description || `${o.name} is accredited by AAA. Open its page for the accreditation details.`}
                           </p>
-                          <button
-                            type="button"
+                          {/* The organization's own page, /accredited-organizations/<slug>/
+                              (Dec 11 2026, client — replaced the detail dialog, for SEO). */}
+                          <Link
+                            href={profilePath(o)}
                             className="ax-btn ax-btn-white sm dx-open"
-                            aria-haspopup="dialog"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              lastTrigger.current = e.currentTarget;
-                              setActive(o);
-                            }}
+                            onClick={(e) => e.stopPropagation()}
                           >
                             Learn More <Glyph name="arrow-right" size={14} strokeWidth={2} />
                             <span className="sr-only"> about {o.name}</span>
-                          </button>
+                          </Link>
                         </div>
                       </div>
                     </div>
@@ -371,97 +327,6 @@ export default function DirectoryExplorer({
             </div>
           )}
         </>
-      )}
-
-      {active && (
-        <div className="dx-modal" role="dialog" aria-modal="true" aria-labelledby="dx-modal-title" onClick={() => setActive(null)}>
-          <div className="dx-modal-card" onClick={(e) => e.stopPropagation()}>
-            <button ref={closeRef} className="dx-modal-x" onClick={() => setActive(null)} aria-label="Close">
-              ×
-            </button>
-
-            <div className="dx-modal-head">
-              <Logo o={active} size="modal" />
-              <div>
-                <StatusPill status={orgStatus(active)} />
-                <h2 id="dx-modal-title">{active.name}</h2>
-                <p className="dx-loc">
-                  <Glyph name="pin" size={14} strokeWidth={2} /> {active.location}
-                  {!active.location.includes(active.country) && <> · {active.country}</>}
-                </p>
-              </div>
-            </div>
-
-            {(() => {
-              const types = orgTypes(active);
-              return types.size > 0 ? (
-                <ul className="dx-modal-tags" aria-label="Listed in the register as">
-                  {filters
-                    .filter((f) => types.has(f.id))
-                    .map((f) => (
-                      <li key={f.id}>
-                        <Glyph name={f.icon} size={13} strokeWidth={1.9} /> {f.label}
-                      </li>
-                    ))}
-                </ul>
-              ) : null;
-            })()}
-
-            {active.description && <p className="dx-modal-desc">{active.description}</p>}
-
-            <div className="dx-records">
-              <div className="dx-record-h">
-                <Glyph name="shield-check" size={14} strokeWidth={2} />
-                {active.accreditations.length === 1
-                  ? "Accreditation record"
-                  : `${active.accreditations.length} accreditation records`}
-              </div>
-              {active.accreditations.map((a) => (
-                <div className={`dx-record${a.status === "Accredited" ? "" : " is-held"}`} key={a.number + a.accreditedAs}>
-                  <div className="dx-record-top">
-                    <span className="dx-record-type">{typeLabel(a)}</span>
-                    <StatusPill status={a.status} />
-                  </div>
-                  <dl>
-                    <div>
-                      <dt>Accredited as</dt>
-                      <dd>{a.accreditedAs}</dd>
-                    </div>
-                    <div>
-                      <dt>Accreditation no.</dt>
-                      <dd className="dx-num">{a.number}</dd>
-                    </div>
-                    <div>
-                      <dt>Scope</dt>
-                      <dd>{a.scope}</dd>
-                    </div>
-                    <div>
-                      <dt>Valid until</dt>
-                      <dd>{a.expiry}</dd>
-                    </div>
-                  </dl>
-                </div>
-              ))}
-            </div>
-
-            <p className="dx-modal-note">
-              Status is shown as published in the AAA register. To confirm the current scope, validity
-              or status of any listing, contact AAA with the accreditation number.
-            </p>
-
-            <div className="dx-modal-actions">
-              <Link href={CONTACT.formHref} className="ax-btn ax-btn-blue sm">
-                Verify this listing <Glyph name="arrow-right" size={14} strokeWidth={2} />
-              </Link>
-              <Link href={profilePath(active)} className="ax-btn ax-btn-ghost-navy sm">
-                Full profile
-              </Link>
-              <Link href={CONTACT.quoteHref} className="ax-btn ax-btn-ghost-navy sm">
-                Get a quote
-              </Link>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );
