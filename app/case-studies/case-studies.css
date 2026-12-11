@@ -117,6 +117,35 @@
 
 .csx .csx-back { margin: 30px 0 0; }
 
+/* Article hero cover (Dec 11 2026, client feedback). The covers are wide video
+   thumbnails with logos and people at their edges, so the hero's tall bleed
+   panel cut them to a blurry middle strip. Here the cover sits whole, at its own
+   shape, in a framed card beside the title (below it on tablets and phones),
+   with a gold offset frame behind it. */
+.csx .csx-hero-shot {
+  position: relative;
+  max-width: 640px;
+  margin: 0 18px 18px 0;
+}
+.csx .csx-hero-shot::before {
+  content: "";
+  position: absolute;
+  inset: 18px -18px -18px 18px;
+  border: 1.5px solid rgba(179, 138, 46, 0.6);
+  border-radius: var(--ax-radius-lg, 22px);
+  pointer-events: none;
+}
+.csx .csx-hero-shot img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--ax-radius-lg, 22px);
+  background: var(--aaa-blue-950, #061a2c);
+  box-shadow: 0 40px 80px -36px rgba(0, 0, 0, 0.75);
+}
+
 /* Organization panel beside the article */
 .csx .csx-org-logo {
   position: relative;
@@ -140,6 +169,9 @@
 @media (max-width: 720px) {
   .csx .csx-grid { grid-template-columns: 1fr; }
   .csx .csx-card-media { height: 200px; }
+  .csx .csx-hero-shot { margin: 0 12px 12px 0; }
+  .csx .csx-hero-shot::before { inset: 12px -12px -12px 12px; border-radius: 16px; }
+  .csx .csx-hero-shot img { border-radius: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .csx .csx-card-media img,

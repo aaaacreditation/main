@@ -100,9 +100,24 @@ export default async function CaseStudyPage({ params }: Props) {
         title={a.title}
         intro={a.subtitle || a.excerpt || undefined}
         crumbs={[{ href: "/case-studies", label: "Case Studies" }, { label: crumb }]}
-        image={a.image ?? undefined}
-        imageAlt={a.imageAlt}
-        caption={{ kicker: a.sector ? a.sector : "AAA-accredited", title: a.name }}
+        visual={
+          a.image ? (
+            // The covers are wide video thumbnails with logos and people at
+            // their edges: shown whole, at their own shape (client, Dec 11 2026),
+            // not cropped into the hero's tall photo panel.
+            <figure className="csx-hero-shot">
+              <Image
+                src={a.image}
+                alt={a.imageAlt || a.name}
+                width={1600}
+                height={900}
+                sizes="(max-width: 980px) 100vw, 560px"
+                priority
+                fetchPriority="high"
+              />
+            </figure>
+          ) : undefined
+        }
       />
 
       <PageBody
