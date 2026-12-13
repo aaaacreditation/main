@@ -32,6 +32,32 @@
 .tepx-step-no,
 .tepx-step-card { opacity: 0; transform: translateY(20px); }
 
+/* Hero intro — CSS keyframes, not GSAP (Dec 2026): the hero copy and photo used
+   to stay invisible until the page's JavaScript had loaded and run, which on a
+   slow phone meant an empty hero for seconds. Same order and timing as the old
+   GSAP timeline (crumbs → kicker → words → lead → points → actions → photo),
+   but it starts at first paint. Only the `from` frame is given, so each block
+   ends on its normal styles. */
+.tepx .tepx-hero .ax-crumbs,
+.tepx .tepx-hero-kicker,
+.tepx .tepx-hero h1 .tepx-word > span,
+.tepx .tepx-hero [data-reveal] { opacity: 1; transform: none; will-change: auto; }
+.tepx .tepx-hero .ax-crumbs { animation: tepx-hero-in-sm 0.6s cubic-bezier(0.165, 0.84, 0.44, 1) both; }
+.tepx .tepx-hero-kicker { animation: tepx-hero-in-sm 0.6s cubic-bezier(0.165, 0.84, 0.44, 1) 0.08s both; }
+.tepx .tepx-hero h1 .tepx-word > span {
+  animation: tepx-hero-word 0.9s cubic-bezier(0.165, 0.84, 0.44, 1) both;
+  animation-delay: calc(0.38s + var(--w, 0) * 0.06s);
+}
+.tepx .tepx-hero [data-reveal] { animation: tepx-hero-in 0.8s cubic-bezier(0.165, 0.84, 0.44, 1) both; }
+.tepx .tepx-hero .ax-hero-lead { animation-delay: 1.03s; }
+.tepx .tepx-hero .tepx-hero-points { animation-delay: 1.12s; }
+.tepx .tepx-hero .ax-actions { animation-delay: 1.21s; }
+.tepx .tepx-hero .tepx-hero-photo { animation-name: tepx-hero-photo; animation-delay: 1.3s; }
+@keyframes tepx-hero-in-sm { from { opacity: 0; transform: translateY(10px); } }
+@keyframes tepx-hero-word { from { transform: translateY(110%); } }
+@keyframes tepx-hero-in { from { opacity: 0; transform: translateY(26px); } }
+@keyframes tepx-hero-photo { from { opacity: 0; transform: translateY(26px) scale(0.96); } }
+
 @media (prefers-reduced-motion: reduce) {
   .tepx [data-reveal],
   .tepx [data-reveal="pop"],

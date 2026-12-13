@@ -246,7 +246,8 @@ rebuilt on that structure in this design system. Rules that came with it:
   long titles (`data-size` lg/xl); glass stat row with count-up (`Stat countOnLoad`). Motion is
   CSS-only: copy blocks rise via `.axh-in` + `--d` stagger, photo clip-path wipe (starts 34%
   open, 0.75s — the photo is the LCP) then settle + slow breathe. Home and About Accreditation
-  reuse the same keyframes; TEPA keeps its GSAP hero; SME is untouched.
+  reuse the same keyframes; TEPA keeps its own hero (intro = CSS keyframes in `tep.css` since
+  Dec 2026, GSAP only for waves/glow/parallax); SME is untouched.
 - ISO/IEC 17025 is split into `/programs/testing-laboratories` and
   `/programs/calibration-laboratories` (`/programs/iso-17025` redirects to Testing). The eight
   scheme pages render through `app/programs/_scheme/SchemePage.tsx` from typed data.
@@ -503,6 +504,14 @@ only the TEPA landing pages (campaigns.aaa-accreditation.org) and has never run 
   states live in page CSS on `[data-reveal]`, GSAP only ever animates *to* the visible state,
   and `prefers-reduced-motion` restores everything in CSS with no JS. Animate `y`, not
   `yPercent`, when the hidden state is a CSS percentage transform (GSAP reads it as px).
+- **Never leave content waiting on JavaScript to become visible** (Dec 13 2026 fix: long case
+  studies were blank on phones). `.reveal` (globals.css + `RevealClient.tsx`) is visible until the
+  script arms `html.rv-on`, which first marks everything on screen as `.in`, then fades in only
+  blocks still below the fold; it triggers on any visible pixel (`threshold: 0` — a ratio
+  threshold can never be met by a block taller than the viewport) and a MutationObserver picks up
+  blocks mounted later. Above-the-fold entrances use CSS keyframes (`.axh-in`, TEPA hero), never
+  JS. Verify motion work with motion ON at phone width — the reduced-motion headless check shows
+  everything and hides this class of bug.
 - Tailwind CSS — extend the theme to expose `brand` color and Poppins font; do not hardcode `#173d73` in components, use `bg-brand` / `text-brand` (or the `--aaa-*` CSS tokens in globals.css) instead.
 - Global styles live in `app/globals.css`.
 

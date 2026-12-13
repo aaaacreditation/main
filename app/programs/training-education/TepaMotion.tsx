@@ -13,8 +13,10 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
  *
  * Initial (hidden) states live in tep.css on `[data-reveal]`, `.tepx-word`
  * and `.tepx-steps-line`, so nothing flashes before hydration; this file only
- * ever animates *to* the resting state. Readers who prefer reduced motion get
- * the CSS reset and no animation at all.
+ * ever animates *to* the resting state. The hero is the exception: its intro
+ * is CSS keyframes in tep.css, so it plays at first paint instead of waiting
+ * for this script. Readers who prefer reduced motion get the CSS reset and no
+ * animation at all.
  */
 export default function TepaMotion({ children }: { children: React.ReactNode }) {
   const scope = useRef<HTMLDivElement>(null);
@@ -28,14 +30,9 @@ export default function TepaMotion({ children }: { children: React.ReactNode }) 
         const inHero = (el: Element) => Boolean(el.closest(".tepx-hero"));
         const ease = "power3.out";
 
-        /* ---------------------------------------------------- Hero intro */
-        const heroWords = q(".tepx-hero h1 .tepx-word > span");
-        const heroBits = q(".tepx-hero [data-reveal]");
-        gsap
-          .timeline({ defaults: { ease } })
-          .to(q(".tepx-hero .ax-crumbs, .tepx-hero-kicker"), { opacity: 1, y: 0, duration: 0.6, stagger: 0.08 })
-          .to(heroWords, { y: 0, duration: 0.9, stagger: 0.06 }, "-=0.3")
-          .to(heroBits, { opacity: 1, y: 0, scale: 1, duration: 0.8, stagger: 0.09 }, "-=0.55");
+        /* ---------------------------------------------------- Hero ambience */
+        // The hero intro (crumbs, words, lead, photo) is CSS in tep.css since
+        // Dec 2026, so the hero never waits for this script to load.
 
         // Wave bands roll slowly across the foot of the hero, each at its own
         // pace, with a soft vertical breathe so they never look mechanical.

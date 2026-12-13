@@ -213,8 +213,13 @@ button{ font-family: inherit; cursor: pointer; background: none; border: 0; padd
 .ed-link .arrow{ transition: transform .2s ease; }
 .ed-link:hover .arrow{ transform: translateX(3px); }
 
-/* Reveal animation */
-.reveal{ opacity: 0; transform: translateY(26px); transition: opacity .9s var(--ease-out), transform .9s var(--ease-out); }
+/* Reveal animation (RevealClient.tsx). Content is visible until the script arms
+   the page with html.rv-on, and the script first marks everything already on
+   screen as .in — so a slow phone, a failed script or a long block never
+   leaves content blank (Dec 2026 fix). :where() keeps the hidden rule at the
+   old single-class weight, so page overrides of .reveal still win. */
+.reveal{ transition: opacity .9s var(--ease-out), transform .9s var(--ease-out); }
+:where(html.rv-on) .reveal{ opacity: 0; transform: translateY(26px); }
 .reveal.in{ opacity: 1; transform: none; }
 
 /* Accessibility & detail polish */
