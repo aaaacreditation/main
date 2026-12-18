@@ -28,7 +28,8 @@ import { profilePath } from "@/lib/org-profiles";
  * either (Dec 18 2026, client): the count, countries and reach stats were
  * removed, and the hero got a register-only treatment (`.dx-reg` in
  * directory.css — the profile pages share `.dxp`, so never restyle the hero
- * under `.dxp` alone). Cards load automatically as the reader scrolls
+ * under `.dxp` alone; the photo keeps its original colours). The register
+ * shows 9 cards, then 6 more each time the reader reaches the end of them
  * (DirectoryExplorer), with no count line or "show more" button.
  * registerStats(orgs) still feeds the metadata and the JSON-LD item count;
  * country counts inside an organization's own description belong to that

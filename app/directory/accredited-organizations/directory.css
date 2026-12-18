@@ -14,22 +14,11 @@
    image, a little change in style"). Register page only: the profile pages
    share `.dxp` and render PageHero too, so every rule here sits under
    `.dx-reg`, and the shared hero (aaa-ds.css, PageHero.tsx) is untouched.
-   - /hero.jpg has a sunset | blue-tint diagonal split baked into the file. A
-     colour grade (hue from a gold → royal → navy gradient, light from the
-     photo) folds both halves into one toned picture, warm where the sun is.
+   - /hero.jpg keeps its original colours (client, Dec 18 2026: a navy/gold
+     colour grade tried the same day was rejected — never tint this photo).
    - A hairline pale-gold frame sits inside the photo, following its curved
      corner, like a mount around a print.
    No caption on the photo: at 1440×900 the floating consultation card covers it. */
-.dx-reg .ax-hero.v2 .ax-hero-visual .axh-media img { filter: saturate(0.72) contrast(1.06) brightness(0.95); }
-.dx-reg .ax-hero.v2 .ax-hero-visual .axh-media::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(128deg, #c99d3f 0%, var(--aaa-gold-700) 20%, var(--aaa-blue-500) 54%, #0b2d50 100%);
-  mix-blend-mode: color;
-  opacity: 0.6;
-  pointer-events: none;
-}
 .dx-reg .ax-hero.v2 > .ax-hero-visual .ax-hero-photo::after {
   display: block;
   inset: 14px;
@@ -504,8 +493,12 @@
 }
 .dxp .dx-loc svg { flex: none; color: var(--aaa-gold-400); }
 
-/* Marker under the grid: reaching it loads the next batch (DirectoryExplorer). */
+/* Marker under the grid: reaching it shows the next 6 cards (DirectoryExplorer). */
 .dxp .dx-sentinel { height: 1px; }
+/* Each batch of 6 fades up card by card as it arrives. CSS only, so a card can
+   never be left hidden; the global reduced-motion rule turns it off. */
+.dxp .dx-grid > li.dx-arrive { animation: dx-arrive 0.55s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 90ms); }
+@keyframes dx-arrive { from { opacity: 0; transform: translateY(22px); } }
 
 /* ==================== Organization record (profile pages) ==================== */
 /* The record blocks below are laid out on /accredited-organizations/<slug>/

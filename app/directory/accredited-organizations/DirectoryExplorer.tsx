@@ -19,8 +19,10 @@ import { TYPE_ICON } from "./type-icons";
 export type { Accreditation, Org } from "@/app/_data/accredited-organizations";
 
 const ALL_COUNTRIES = "All countries";
-/** Cards per batch. The next batch loads by itself as the reader nears the end of the grid. */
-const PAGE = 24;
+/** Cards shown when the register opens (Dec 18 2026, client: "show 9, hide the others"). */
+const FIRST = 9;
+/** Cards added each time the reader reaches the end of the shown cards ("6 by 6 by 6"). */
+const STEP = 6;
 
 /** Status filter. "Accredited" is the default so the register opens on live listings. */
 const STATUSES = ["Accredited", "Suspended", "Withdrawn", "All"] as const;
@@ -78,7 +80,7 @@ export default function DirectoryExplorer({
   const [tag, setTag] = useState<string | null>(null);
   const [status, setStatus] = useState<StatusFilter>("Accredited");
   // How many cards are revealed, keyed to the filters so any change starts from the top.
-  const [paging, setPaging] = useState({ key: "", count: PAGE });
+  const [paging, setPaging] = useState({ key: "", count: FIRST });
   // Invisible marker under the grid; nearing it loads the next batch (Dec 18 2026,
   // client: no "Showing 24 of 137" line, no "Show more" button).
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -120,7 +122,7 @@ export default function DirectoryExplorer({
   }, [index, query, country, tag, status]);
 
   const filterKey = `${query}|${country}|${tag}|${status}`;
-  const shown = paging.key === filterKey ? paging.count : PAGE;
+  const shown = paging.key === filterKey ? paging.count : FIRST;
 
   const hasFilters = query !== "" || country !== ALL_COUNTRIES || tag !== null || status !== "Accredited";
 
@@ -158,18 +160,21 @@ export default function DirectoryExplorer({
   const visible = filtered.slice(0, shown);
   const hasMore = filtered.length > shown;
 
+  // The next 6 appear only once the reader actually reaches the end of the shown
+  // cards (the marker enters the screen), so they arrive in view, a batch at a
+  // time, instead of being loaded far ahead.
   // A fresh observer for every batch and filter change: an IntersectionObserver
   // only reports changes, so one that outlived a batch would never fire again
-  // while the marker stayed in range (a tall screen, a short filtered list), and
-  // loading would stall. A new one reports the current state straight away.
+  // while the marker stayed on screen (a tall screen), and the reveal would stall.
+  // A new one reports the current state straight away.
   useEffect(() => {
     const el = sentinelRef.current;
     if (!hasMore || !el) return;
     const io = new IntersectionObserver(
       ([e]) => {
-        if (e.isIntersecting) setPaging({ key: filterKey, count: shown + PAGE });
+        if (e.isIntersecting) setPaging({ key: filterKey, count: shown + STEP });
       },
-      { rootMargin: "0px 0px 700px 0px" }
+      { rootMargin: "0px" }
     );
     io.observe(el);
     return () => io.disconnect();
@@ -290,12 +295,18 @@ export default function DirectoryExplorer({
       ) : (
         <>
           <ul className="dx-grid">
-            {visible.map((o) => {
+            {visible.map((o, i) => {
               const st = orgStatus(o);
               const key = `${o.name}-${o.location}`;
               const art = o.flag || countryArt(o.country);
+              // Cards after the first 9 fade up as their batch of 6 arrives, one after another.
+              const batched = i >= FIRST;
               return (
-                <li key={key}>
+                <li
+                  key={key}
+                  className={batched ? "dx-arrive" : undefined}
+                  style={batched ? ({ "--i": (i - FIRST) % STEP } as React.CSSProperties) : undefined}
+                >
                   {/* White front (logo, name, location); on hover or focus the country
                       artwork slides up with the organization's own description. Touch
                       screens have no hover, so a tap slides it up instead. */}
