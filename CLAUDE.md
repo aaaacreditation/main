@@ -445,6 +445,13 @@ only the TEPA landing pages (campaigns.aaa-accreditation.org) and has never run 
   one. Positions count only published organizations with a record; drafts show where they will
   land. `lib/register-order.ts` holds the rule (`placeInRegister`, `registerPositions`, one locked
   transaction per save); `Organization.order` stores the sequence 1…N — show positions, not the column.
+- **Register page** (Dec 18 2026, client): no figures in the hero, no "Showing x of y" line and no
+  "Show more" button — `DirectoryExplorer` loads 24 cards at a time as the reader nears an invisible
+  marker under the grid (a fresh IntersectionObserver per batch and filter, so tall screens keep
+  filling). The hero has a register-only treatment (navy/gold colour grade over `/hero.jpg`, whose
+  sunset | blue diagonal is baked into the file, plus a hairline gold inner frame), scoped to
+  `.dx-reg` in `directory.css`: the profile pages share `.dxp` and render `PageHero`, so never
+  restyle the hero under `.dxp` alone.
 - **Categories & Tags** (Nov 16 2026, client): Admin → Categories & Tags (`app/admin/(panel)/taxonomy/`)
   manages the `Term` table: blog categories, blog tags and register tags. Posts keep `category`/`tags`
   as names and organizations keep tag slugs; renaming or deleting a term rewrites them (`lib/taxonomy.ts`).

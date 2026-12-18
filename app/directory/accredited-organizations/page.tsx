@@ -8,7 +8,7 @@ import DirectoryExplorer from "./DirectoryExplorer";
 import { TermKind } from "@prisma/client";
 import { getAccreditedOrganizations, registerStats } from "@/lib/directory";
 import { getTerms } from "@/lib/taxonomy";
-import { CONTACT, FACTS } from "@/lib/facts";
+import { CONTACT } from "@/lib/facts";
 import { SITE_URL, breadcrumbSchema } from "@/lib/seo";
 import { seoPage } from "@/lib/seo-overrides";
 import "./directory.css";
@@ -24,9 +24,15 @@ import { profilePath } from "@/lib/org-profiles";
  * no-database fallback; saving in the admin revalidates this page.
  *
  * No "Before you search" primer or register intro (Oct 30 2026, client): the
- * hero leads straight into the filters and cards. registerStats(orgs).countries is how many countries
- * the entries come from; country counts inside an organization's own
- * description belong to that organization and are never rewritten.
+ * hero leads straight into the filters and cards. No figures in the hero
+ * either (Dec 18 2026, client): the count, countries and reach stats were
+ * removed, and the hero got a register-only treatment (`.dx-reg` in
+ * directory.css — the profile pages share `.dxp`, so never restyle the hero
+ * under `.dxp` alone). Cards load automatically as the reader scrolls
+ * (DirectoryExplorer), with no count line or "show more" button.
+ * registerStats(orgs) still feeds the metadata and the JSON-LD item count;
+ * country counts inside an organization's own description belong to that
+ * organization and are never rewritten.
  */
 export const revalidate = 3600;
 
@@ -117,7 +123,7 @@ export default async function Page() {
   ];
 
   return (
-    <div className="axp dxp">
+    <div className="axp dxp dx-reg">
       <JsonLd schema={schema} />
 
       <PageHero
@@ -131,11 +137,6 @@ export default async function Page() {
         }
         intro="The public register of organizations holding AAA accreditation — universities, training and education providers, certification and inspection bodies, laboratories, schools and healthcare institutions."
         crumbs={[{ label: "Accredited Organizations" }]}
-        meta={[
-          { k: "Accredited organizations", v: FACTS.organizations },
-          { k: "Countries in this register", v: String(stats.countries) },
-          { k: "Countries AAA serves", v: FACTS.countriesPlus },
-        ]}
       />
 
       {/* 02 — The register */}

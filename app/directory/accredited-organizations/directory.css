@@ -9,6 +9,47 @@
    #8e6b18 / #f4e7c6, and the --ink-* neutrals.
    ========================================================================= */
 
+/* ============================ Register hero ============================= */
+/* Dec 18 2026 (client: no figures in the hero; "more sophisticated, same
+   image, a little change in style"). Register page only: the profile pages
+   share `.dxp` and render PageHero too, so every rule here sits under
+   `.dx-reg`, and the shared hero (aaa-ds.css, PageHero.tsx) is untouched.
+   - /hero.jpg has a sunset | blue-tint diagonal split baked into the file. A
+     colour grade (hue from a gold → royal → navy gradient, light from the
+     photo) folds both halves into one toned picture, warm where the sun is.
+   - A hairline pale-gold frame sits inside the photo, following its curved
+     corner, like a mount around a print.
+   No caption on the photo: at 1440×900 the floating consultation card covers it. */
+.dx-reg .ax-hero.v2 .ax-hero-visual .axh-media img { filter: saturate(0.72) contrast(1.06) brightness(0.95); }
+.dx-reg .ax-hero.v2 .ax-hero-visual .axh-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(128deg, #c99d3f 0%, var(--aaa-gold-700) 20%, var(--aaa-blue-500) 54%, #0b2d50 100%);
+  mix-blend-mode: color;
+  opacity: 0.6;
+  pointer-events: none;
+}
+.dx-reg .ax-hero.v2 > .ax-hero-visual .ax-hero-photo::after {
+  display: block;
+  inset: 14px;
+  width: auto;
+  height: auto;
+  border: 1px solid rgba(244, 231, 198, 0.3);
+  border-radius: 0 0 0 calc(clamp(70px, 16vw, 120px) - 14px);
+  pointer-events: none;
+  animation: axh-fade 1s ease 0.9s both;
+}
+@media (min-width: 981px) {
+  .dx-reg .ax-hero.v2 > .ax-hero-visual .ax-hero-photo::after {
+    inset: 24px;
+    border-radius: 0 0 0 calc(clamp(120px, 11vw, 220px) - 24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dx-reg .ax-hero.v2 > .ax-hero-visual .ax-hero-photo::after { animation: none; }
+}
+
 /* ============================== Toolbar ================================= */
 /* Oct 2026: the register now carries a full record for every organization
    (synced from the live site), so "Record on file" and the keyword-guessed
@@ -463,13 +504,8 @@
 }
 .dxp .dx-loc svg { flex: none; color: var(--aaa-gold-400); }
 
-.dxp .dx-pager {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  margin-top: 30px;
-}
-.dxp .dx-pager p { margin: 0; font-size: 13px; color: var(--ink-500); }
+/* Marker under the grid: reaching it loads the next batch (DirectoryExplorer). */
+.dxp .dx-sentinel { height: 1px; }
 
 /* ==================== Organization record (profile pages) ==================== */
 /* The record blocks below are laid out on /accredited-organizations/<slug>/

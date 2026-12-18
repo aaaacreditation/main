@@ -19,6 +19,7 @@ import { TYPE_ICON } from "./type-icons";
 export type { Accreditation, Org } from "@/app/_data/accredited-organizations";
 
 const ALL_COUNTRIES = "All countries";
+/** Cards per batch. The next batch loads by itself as the reader nears the end of the grid. */
 const PAGE = 24;
 
 /** Status filter. "Accredited" is the default so the register opens on live listings. */
@@ -78,6 +79,9 @@ export default function DirectoryExplorer({
   const [status, setStatus] = useState<StatusFilter>("Accredited");
   // How many cards are revealed, keyed to the filters so any change starts from the top.
   const [paging, setPaging] = useState({ key: "", count: PAGE });
+  // Invisible marker under the grid; nearing it loads the next batch (Dec 18 2026,
+  // client: no "Showing 24 of 137" line, no "Show more" button).
+  const sentinelRef = useRef<HTMLDivElement>(null);
   const [flipped, setFlipped] = useState<string | null>(null);
   // The "Accredited as" row scrolls sideways; these track whether there is more to either side.
   const trackRef = useRef<HTMLDivElement>(null);
@@ -152,6 +156,24 @@ export default function DirectoryExplorer({
 
   const tagLabel = tag ? filters.find((f) => f.id === tag)?.label : undefined;
   const visible = filtered.slice(0, shown);
+  const hasMore = filtered.length > shown;
+
+  // A fresh observer for every batch and filter change: an IntersectionObserver
+  // only reports changes, so one that outlived a batch would never fire again
+  // while the marker stayed in range (a tall screen, a short filtered list), and
+  // loading would stall. A new one reports the current state straight away.
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!hasMore || !el) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) setPaging({ key: filterKey, count: shown + PAGE });
+      },
+      { rootMargin: "0px 0px 700px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, filterKey, shown]);
 
   return (
     <div className="dx">
@@ -316,16 +338,7 @@ export default function DirectoryExplorer({
             })}
           </ul>
 
-          {filtered.length > shown && (
-            <div className="dx-pager">
-              <p>
-                Showing {visible.length} of {filtered.length}
-              </p>
-              <button type="button" className="ax-btn ax-btn-ghost-navy" onClick={() => setPaging({ key: filterKey, count: shown + PAGE })}>
-                Show more organizations <Glyph name="plus" size={14} strokeWidth={2} />
-              </button>
-            </div>
-          )}
+          {hasMore && <div ref={sentinelRef} className="dx-sentinel" aria-hidden="true" />}
         </>
       )}
     </div>
