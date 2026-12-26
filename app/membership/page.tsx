@@ -377,8 +377,8 @@ export default function Page() {
                 <h2>Becoming a member takes three steps</h2>
                 <p>
                   Applications are reviewed by the AAA membership team. You will hear back within
-                  two business days with confirmation of your membership type and the payment
-                  instructions for the method you selected.
+                  two business days. You can pay the membership fee online as soon as your application
+                  is sent.
                 </p>
               </div>
               <div className="ax-steps-panel" style={{ marginTop: 30 }}>

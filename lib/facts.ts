@@ -65,6 +65,51 @@ export const CONTACT = {
 } as const;
 
 /**
+ * The two memberships as they are sold: fee, term and Stripe payment link
+ * (client, Dec 2026). The link is offered only once an application has been
+ * sent, on the thank-you page and in the applicant's email, always through
+ * `membershipPayHref()` (lib/membership.ts). The billing differs: Stripe runs
+ * the individual link as a subscription and the organizational one as a single
+ * payment. Keep `billing` in step with the links.
+ */
+export const MEMBERSHIP_PLANS = {
+  individual: {
+    key: "individual",
+    name: "Individual Membership",
+    price: "$350",
+    term: "2 years",
+    billing: "Billed every 2 years. Renews automatically until you cancel.",
+    payUrl: "https://buy.stripe.com/7sYbJ1eno9OifZh0072B21j",
+    includes: [
+      "Validated membership certificate",
+      "One complimentary training course a year",
+      "Listing in the American Directory for Competent Persons",
+    ],
+    documents: ["Your updated CV", "Your university degree", "Evidence of competency and qualifications"],
+    documentsSubject: "Individual membership: supporting documents",
+    quote: "your full name",
+  },
+  organizational: {
+    key: "organizational",
+    name: "Organizational Membership",
+    price: "$500",
+    term: "1 year",
+    billing: "One-time payment for one year. No automatic renewal.",
+    payUrl: "https://buy.stripe.com/14kg1zdty2Uefh66or",
+    includes: [
+      "Validated certificate and AAA Membership Logo licence",
+      "Directory enrolment for two members of staff",
+      "Fee deducted from accreditation fees if you apply in your first year",
+    ],
+    documents: ["A copy of your organization's legal status document"],
+    documentsSubject: "Organizational membership: legal status document",
+    quote: "your organization name",
+  },
+} as const;
+
+export type MembershipPlanKey = keyof typeof MEMBERSHIP_PLANS;
+
+/**
  * The advisors visitors can book a 30-minute consultation with, and their
  * Calendly pages (client "AAA New Website" feedback, Nov 2026). Every
  * "Book a consultation" link reads `CONSULT` below rather than a hardcoded URL.

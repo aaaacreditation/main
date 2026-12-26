@@ -23,20 +23,29 @@ export type LeadPayload = {
   website: string;
 };
 
-export type Status = "idle" | "sending" | "ok" | "error";
+/** Stays "sending" after a success: the thank-you page replaces the form. */
+export type Status = "idle" | "sending" | "error";
+
+/** What the thank-you page needs back from the server. */
+export type LeadReceipt = { ref: string; emailed: boolean };
 
 /** POST to /api/leads, throwing a human-readable Error on failure. */
-export async function postLead(payload: LeadPayload): Promise<void> {
+export async function postLead(payload: LeadPayload): Promise<LeadReceipt> {
   const res = await fetch("/api/leads", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
-  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  const data = (await res.json().catch(() => ({}))) as {
+    error?: string;
+    ref?: string | null;
+    applicantEmailed?: boolean;
+  };
   if (!res.ok) {
     throw new Error(data?.error || "Something went wrong. Please try again.");
   }
   trackLead(data);
+  return { ref: data.ref ?? "", emailed: data.applicantEmailed === true };
 }
 
 /** Read a form field, trimmed. */

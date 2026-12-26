@@ -1,8 +1,10 @@
 import { NextResponse, after } from "next/server";
 import { prisma } from "@/lib/db";
-import { LEADS_TO, sendMail } from "@/lib/mailer";
+import { LEADS_TO, sendApplicantMail, sendMail } from "@/lib/mailer";
 import { leadKindFromSource } from "@/lib/leads";
 import { leadEmail } from "@/lib/lead-email";
+import { membershipPlanFor } from "@/lib/membership";
+import { membershipThankYouEmail } from "@/lib/membership-email";
 import { leadPixelEvents, sendLeadToMeta } from "@/lib/meta-capi";
 import { emailSha256, leadOpenAiEvents, sendLeadToOpenAi } from "@/lib/openai-capi";
 
@@ -10,6 +12,56 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const cap = (v: unknown, max: number) =>
   typeof v === "string" ? v.trim().slice(0, max) : "";
+
+/**
+ * Membership applicants get a thank-you email with their Stripe link (Dec 2026,
+ * client). This is a public form that then mails whatever address was typed, so
+ * it is capped: 3 a day per address, 40 an hour in total. Never throws: a
+ * failed email must not fail the application. Returns whether it went out.
+ */
+async function thankApplicant(lead: {
+  id: string;
+  contact: string;
+  email: string;
+  source: string;
+  stage: string;
+}): Promise<boolean> {
+  const plan = membershipPlanFor(lead.source, lead.stage);
+  if (!plan) return false;
+  try {
+    const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000);
+    const [sameAddress, lastHour] = await Promise.all([
+      prisma.leadActivity.count({
+        where: { type: APPLICANT_EMAIL, createdAt: { gte: ago(24) }, lead: { email: lead.email } },
+      }),
+      prisma.leadActivity.count({ where: { type: APPLICANT_EMAIL, createdAt: { gte: ago(1) } } }),
+    ]);
+    if (sameAddress >= 3 || lastHour >= 40) {
+      console.warn(`membership thank-you email skipped (cap reached) for lead ${lead.id}`);
+      return false;
+    }
+    const via = await sendApplicantMail({
+      to: lead.email,
+      ...membershipThankYouEmail(plan, lead),
+      key: `membership-thank-you/${lead.id}`,
+    });
+    await prisma.leadActivity
+      .create({
+        data: {
+          leadId: lead.id,
+          type: APPLICANT_EMAIL,
+          body: `Thank-you email with the payment link sent to ${lead.email} (${via}).`,
+        },
+      })
+      .catch((err) => console.error("applicant email activity failed:", err));
+    return true;
+  } catch (err) {
+    console.error(`${lead.source} applicant email failed:`, err);
+    return false;
+  }
+}
+
+const APPLICANT_EMAIL = "applicant-email";
 
 /** Public endpoint for the "Start your application" form. */
 export async function POST(req: Request) {
@@ -62,6 +114,9 @@ export async function POST(req: Request) {
     console.error(`${data.source} lead save failed:`, err);
   }
 
+  // The applicant's own email goes out alongside the notification below.
+  const thanked = saved ? thankApplicant({ ...data, id: saved.id }) : Promise.resolve(false);
+
   // 2. Email it to the enquiries mailbox — every form, not only Contact and
   // Apply (Nov 2026, client). Recorded on the lead's timeline when it goes out.
   let mailed = false;
@@ -102,6 +157,10 @@ export async function POST(req: Request) {
 
   return NextResponse.json({
     ok: true,
+    // For the membership thank-you page: the id goes on the Stripe link, and the
+    // page only says "we emailed you" when we did.
+    ref: saved?.id ?? null,
+    applicantEmailed: await thanked,
     meta,
     openai: { user: { email_sha256: emailSha256(data.email) }, events: openaiEvents },
   });

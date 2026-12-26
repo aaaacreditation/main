@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import FormDone from "./FormDone";
+import { useThankYouRedirect } from "../_thank-you/useThankYouRedirect";
 import { block, compose, line, postLead, val, type Status } from "./lead";
 
 /**
@@ -30,6 +30,7 @@ export default function IndividualApplicationForm({
 }) {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
+  const openThankYou = useThankYouRedirect();
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -70,25 +71,16 @@ export default function IndividualApplicationForm({
     setStatus("sending");
     setError("");
     try {
-      await postLead(payload);
-      setStatus("ok");
+      const receipt = await postLead(payload);
+      openThankYou(
+        "individual",
+        { firstName: first, holder: payload.contact, email: payload.email },
+        receipt,
+      );
     } catch (err) {
       setStatus("error");
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     }
-  }
-
-  if (status === "ok") {
-    return (
-      <FormDone title="Application received" subject="Individual membership – CV">
-        <p>
-          Thank you for applying for AAA {track.toLowerCase()}. Our membership team will review
-          your details and contact you within two business days. Please email your CV (PDF or
-          JPEG) to info@aaa-accreditation.org quoting your full name so we can complete the
-          competency review.
-        </p>
-      </FormDone>
-    );
   }
 
   return (

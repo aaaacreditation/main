@@ -37,6 +37,8 @@ function consultUrl(pathname: string): string {
 export default function FloatingContact() {
   const pathname = usePathname();
   const [cardOpen, setCardOpen] = useState(false);
+  // The membership thank-you pages have one job, the payment: no card over it.
+  const showCard = cardOpen && !routeOf(pathname).endsWith("/thank-you");
 
   useEffect(() => {
     let closed = false;
@@ -77,10 +79,10 @@ export default function FloatingContact() {
     <div className="fcx">
       <aside
         className="fcx-card"
-        data-state={cardOpen ? "open" : "closed"}
+        data-state={showCard ? "open" : "closed"}
         aria-label="Free consultation call"
-        aria-hidden={!cardOpen}
-        inert={!cardOpen}
+        aria-hidden={!showCard}
+        inert={!showCard}
       >
         <button type="button" className="fcx-close" onClick={closeCard} aria-label="Close the consultation card">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">

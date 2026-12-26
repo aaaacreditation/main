@@ -28,7 +28,7 @@ const NEXT_STEPS = [
   {
     n: "02",
     title: "You settle the membership fee",
-    text: "We send payment instructions for the method you selected — credit card or bank transfer. No payment is taken on this page.",
+    text: "Once your application is sent, pay by card on our secure payment page, or ask us for the bank details if you prefer a transfer.",
   },
   {
     n: "03",
@@ -44,7 +44,7 @@ const FAQ = [
   },
   {
     q: "Is payment taken on this form?",
-    a: "No. You choose a preferred payment method — credit card or bank transfer — and AAA sends the payment instructions once your application has been reviewed.",
+    a: "No. After you submit the form, the next page gives you a secure link to pay by card, and we also email it to you. If you prefer a bank transfer, ask us for the bank details.",
   },
   {
     q: "Do I need to send supporting documents?",

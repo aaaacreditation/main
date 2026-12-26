@@ -28,7 +28,7 @@ const NEXT_STEPS = [
   {
     n: "02",
     title: "Fee and confirmation",
-    text: "We confirm your membership and send payment instructions for the $350 two-year individual membership.",
+    text: "Pay the $350 two-year individual membership fee online once your application is sent. We then confirm the outcome of your review.",
   },
   {
     n: "03",

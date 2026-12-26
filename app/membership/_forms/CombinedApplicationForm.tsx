@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import FormDone from "./FormDone";
+import { membershipPlanFor } from "@/lib/membership";
+import { useThankYouRedirect } from "../_thank-you/useThankYouRedirect";
 import { block, compose, line, postLead, stack, val, type Status } from "./lead";
 
 /**
@@ -26,6 +27,7 @@ const PAYMENT_METHODS = ["Credit card", "Bank transfer"];
 export default function CombinedApplicationForm({ source }: { source: string }) {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
+  const openThankYou = useThankYouRedirect();
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -35,6 +37,13 @@ export default function CombinedApplicationForm({ source }: { source: string }) 
     const title = val(fd, "title");
     const first = val(fd, "firstName");
     const last = val(fd, "lastName");
+
+    const plan = membershipPlanFor(source, val(fd, "membershipType"));
+    if (!plan) {
+      setStatus("error");
+      setError("Please choose which membership you are applying for.");
+      return;
+    }
 
     const payload = {
       business: val(fd, "organization"),
@@ -74,24 +83,21 @@ export default function CombinedApplicationForm({ source }: { source: string }) 
     setStatus("sending");
     setError("");
     try {
-      await postLead(payload);
-      setStatus("ok");
+      const receipt = await postLead(payload);
+      openThankYou(
+        plan,
+        {
+          firstName: first,
+          holder: plan === "individual" ? payload.contact : payload.business,
+          email: payload.email,
+          bankTransfer: val(fd, "paymentMethod") === "Bank transfer",
+        },
+        receipt,
+      );
     } catch (err) {
       setStatus("error");
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     }
-  }
-
-  if (status === "ok") {
-    return (
-      <FormDone title="Application received" subject="AAA membership – supporting documents">
-        <p>
-          Thank you for your interest in AAA membership. Our membership team will confirm your
-          membership type, send payment instructions for the method you selected, and let you know
-          which supporting documents to email to info@aaa-accreditation.org.
-        </p>
-      </FormDone>
-    );
   }
 
   return (
@@ -294,8 +300,8 @@ export default function CombinedApplicationForm({ source }: { source: string }) 
               ))}
             </select>
             <span className="hint">
-              No payment is taken on this page — AAA sends instructions once your application is
-              reviewed.
+              No payment is taken on this form. After you submit it, you can pay by card online or
+              ask us for the bank details.
             </span>
           </div>
         </div>

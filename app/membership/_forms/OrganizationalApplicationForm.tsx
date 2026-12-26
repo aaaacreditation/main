@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import FormDone from "./FormDone";
+import { useThankYouRedirect } from "../_thank-you/useThankYouRedirect";
 import { block, compose, line, postLead, stack, val, type Status } from "./lead";
 
 /**
@@ -18,6 +18,7 @@ import { block, compose, line, postLead, stack, val, type Status } from "./lead"
 export default function OrganizationalApplicationForm({ source }: { source: string }) {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
+  const openThankYou = useThankYouRedirect();
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -68,25 +69,16 @@ export default function OrganizationalApplicationForm({ source }: { source: stri
     setStatus("sending");
     setError("");
     try {
-      await postLead(payload);
-      setStatus("ok");
+      const receipt = await postLead(payload);
+      openThankYou(
+        "organizational",
+        { firstName: repFirst, holder: payload.business, email: payload.email },
+        receipt,
+      );
     } catch (err) {
       setStatus("error");
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     }
-  }
-
-  if (status === "ok") {
-    return (
-      <FormDone title="Application received" subject="Organizational membership – legal status document">
-        <p>
-          Thank you for applying for AAA Organizational Membership. Our membership team will review
-          your institution&rsquo;s details and contact you within two business days. Please email a
-          copy of your organization&rsquo;s legal status document (PDF or JPEG) to
-          info@aaa-accreditation.org quoting your organization name.
-        </p>
-      </FormDone>
-    );
   }
 
   return (

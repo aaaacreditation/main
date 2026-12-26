@@ -78,6 +78,7 @@ profile, ufw 22/80/443.
 | `AUTH_URL` | optional | leave unset | Vercel's host detection works; set it only to pin the production origin. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | for lead emails | optional | Without them leads are still stored, just not emailed. |
 | `SMTP_FROM`, `LEADS_EMAIL_TO` | optional | optional | Defaults: `"AAA Website" <SMTP_USER>` / `info@aaa-accreditation.org`. |
+| `RESEND_API_KEY`, `RESEND_FROM` | for applicant emails | leave unset | Resend sends the membership thank-you + payment link (`sendApplicantMail`). Without a key, or if Resend refuses, the SMTP mailbox sends it. The sender's domain must be verified in Resend. Set with `sh deploy/set-resend.sh`. |
 | `META_CAPI_TOKEN` | for Meta ads | leave unset | Conversions API token for pixel 1127877600087566 (`lib/meta-capi.ts`). Without it only the browser Pixel reports. Set with `sh deploy/set-meta-capi.sh`. |
 | `META_TEST_EVENT_CODE` | unset | optional | Sends the server's events to Events Manager → Test events instead of counting them. Remove after checking. |
 | `OPENAI_ADS_CONVERSIONS_API_KEY` | for OpenAI Ads | leave unset | Conversions API key for OpenAI Ads pixel 6NRM8WHoC284zxFVq4ab6g (`lib/openai-capi.ts`). Without it only the browser Measurement Pixel reports. Set with `sh deploy/set-openai-ads.sh`. |

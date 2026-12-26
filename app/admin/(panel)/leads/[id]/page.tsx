@@ -31,6 +31,7 @@ const ACTIVITY_LABEL: Record<string, string> = {
   status: "Status change",
   assign: "Assignment",
   email: "Email",
+  "applicant-email": "Email to applicant",
 };
 
 export default async function LeadDetail({

@@ -474,6 +474,19 @@ only the TEPA landing pages (campaigns.aaa-accreditation.org) and has never run 
   (CONTACT / APPLICATION / QUOTE / ADVISOR / MEMBERSHIP) from `source` via `lib/leads.ts`. Add a new
   form by picking a `source` that `leadKindFromSource()` classifies, and call `trackLead(data)`
   (`lib/ad-tracking.ts`) after its successful POST (see ad tracking below).
+- **Membership payment + thank-you** (Dec 26 2026, client): fee, term, billing wording and Stripe link of
+  each membership live in `MEMBERSHIP_PLANS` (`lib/facts.ts`); never hardcode a Stripe URL, build it with
+  `membershipPayHref()` (`lib/membership.ts`), which adds the applicant's email and the lead id
+  (`client_reference_id`, to match a Stripe payment to the lead). Individual = $350 **subscription** that
+  renews every 2 years; organizational = $500 **one-time**: the wording must say so. The link appears only
+  after an application is sent: all three membership forms open `/membership/{individual|organizational}/thank-you`
+  (`app/membership/_thank-you/`, scoped `.mty`, noindex, not in the sitemap; details travel in
+  sessionStorage, never the URL; the consultation card stays closed there), and `/api/leads` emails the
+  applicant the same link (`lib/membership-email.ts`). That email goes through **Resend** when
+  `RESEND_API_KEY` is set (`sh deploy/set-resend.sh`, run by the user; the domain must be verified in
+  Resend), otherwise or on failure through the SMTP mailbox (`sendApplicantMail`). Capped at 3 a day per
+  address and 40 an hour, logged on the lead as `applicant-email`; the page says "we emailed you" only
+  when it was sent.
 - **Ad tracking: Meta + OpenAI Ads, Pixel + Conversions API** (Nov 26 2026, client). One browser layer,
   `lib/ad-tracking.ts` (`trackLead`, `trackPageView`, `trackLinkClick`), fans out to each platform
   (`lib/meta-pixel.ts`, `lib/openai-pixel.ts`); `AdPixels.tsx` (rendered by `app/layout.tsx`; not on
